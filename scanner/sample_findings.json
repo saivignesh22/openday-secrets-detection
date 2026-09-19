@@ -1,0 +1,10 @@
+[
+  {
+    "commit_hash": "abc1234",
+    "file": "config.py",
+    "line": 12,
+    "secret_type": "aws_key",
+    "matched_string": "AKIA3A5DXTLAXWPAC4HJ",
+    "confidence": 0.95
+  }
+]
