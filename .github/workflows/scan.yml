@@ -1,0 +1,43 @@
+name: Secret Scan and Rotate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scan-and-rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install boto3
+
+      - name: Run scanner
+        run: python scanner/scan.py > findings.json
+
+      - name: Show findings (debug)
+        run: cat findings.json
+
+      - name: Run rotation
+        run: python rotation/rotate.py findings.json
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+
+      - name: Commit updated events log
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+          git add data/events.jsonl
+          git commit -m "Update events log [skip ci]" || echo "No changes to commit"
+          git push
