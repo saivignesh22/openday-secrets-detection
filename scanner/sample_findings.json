@@ -4,7 +4,7 @@
     "file": "config.py",
     "line": 12,
     "secret_type": "aws_key",
-    "matched_string": "AKIA3A5DXTLAVDTKCYG3",
+    "matched_string": "AKIA3A5DXTLAVDTKCYG3", 
     "confidence": 0.95
   }
 ]
