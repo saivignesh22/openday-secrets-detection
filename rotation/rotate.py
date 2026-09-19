@@ -9,14 +9,18 @@ def load_json(path):
     with open(path) as f:
         return json.load(f)
 
-def extract_key_id(matched_string):
-    # MVP: assume matched_string IS the key id directly
-    return matched_string.strip()
+def find_username_for_key(iam, key_id):
+    for username in ["demo-secret-1", "demo-secret-2"]:
+        keys = iam.list_access_keys(UserName=username)["AccessKeyMetadata"]
+        for k in keys:
+            if k["AccessKeyId"] == key_id:
+                return username
+    return None
 
 def main():
     findings_path = sys.argv[1]
     findings = load_json(findings_path)
-    allowlist = load_json("rotation/allowlist.json")["allowed_key_ids"]
+    allowlist = load_json("rotation/allowlist.json")["allowed_usernames"]
 
     iam = boto3.client("iam")
     events = []
@@ -29,21 +33,23 @@ def main():
         event["key_id"] = None
         event["rotated_at"] = None
 
-        candidate_key = extract_key_id(finding["matched_string"])
+        candidate_key = finding["matched_string"].strip()
+        username = find_username_for_key(iam, candidate_key)
 
-        if candidate_key not in allowlist:
+        if username is None:
+            event["status"] = "failed"
+            print(f"FAILED: key {candidate_key} not found on any known user")
+        elif username not in allowlist:
             event["status"] = "rejected"
-            print(f"REJECTED: {candidate_key} not in allowlist")
+            print(f"REJECTED: {username} not in allowlist")
         else:
             try:
-                # find which IAM user owns this key
-                username = find_username_for_key(iam, candidate_key)
                 iam.delete_access_key(UserName=username, AccessKeyId=candidate_key)
                 new_key = iam.create_access_key(UserName=username)["AccessKey"]
                 event["key_id"] = new_key["AccessKeyId"]
                 event["status"] = "rotated"
                 event["rotated_at"] = datetime.now(timezone.utc).isoformat()
-                print(f"ROTATED: {candidate_key} -> {new_key['AccessKeyId']}")
+                print(f"ROTATED: {candidate_key} -> {new_key['AccessKeyId']} (user: {username})")
             except Exception as e:
                 event["status"] = "failed"
                 print(f"FAILED to rotate {candidate_key}: {e}", file=sys.stderr)
@@ -54,15 +60,6 @@ def main():
     with open("data/events.jsonl", "a") as f:
         for e in events:
             f.write(json.dumps(e) + "\n")
-
-def find_username_for_key(iam, key_id):
-    # Since we only have 2 demo users, check both directly
-    for username in ["demo-secret-1", "demo-secret-2"]:
-        keys = iam.list_access_keys(UserName=username)["AccessKeyMetadata"]
-        for k in keys:
-            if k["AccessKeyId"] == key_id:
-                return username
-    raise ValueError(f"No user found owning key {key_id}")
 
 if __name__ == "__main__":
     main()
