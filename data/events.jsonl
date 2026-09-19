@@ -1,1 +1,2 @@
 {"commit_hash": "abc1234", "file": "config.py", "line": 12, "secret_type": "aws_key", "matched_string": "AKIA3A5DXTLAVDTKCYG3", "confidence": 0.95, "id": "evt_84719c96", "detected_at": "2026-09-19T21:58:25.518587+00:00", "status": "rejected", "key_id": null, "rotated_at": null}
+{"commit_hash": "abc1234", "file": "config.py", "line": 12, "secret_type": "aws_key", "matched_string": "AKIA3A5DXTLAVDTKCYG3", "confidence": 0.95, "id": "evt_8cb46329", "detected_at": "2026-09-19T22:04:20.227590+00:00", "status": "rejected", "key_id": null, "rotated_at": null}
