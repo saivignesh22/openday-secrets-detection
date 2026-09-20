@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Guardian — SOC Dashboard</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ============================================================
+         LOADING OVERLAY
+         Shown while fetching data from incidents.json (or future API).
+         ============================================================ -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loader-content">
+            <div class="shield-loader">
+                <i class="bi bi-shield-lock-fill"></i>
+            </div>
+            <p class="loader-text">Initializing Secure Dashboard…</p>
+            <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         HEADER / NAVBAR
+         ============================================================ -->
+    <nav class="navbar-soc">
+        <div class="container-fluid d-flex align-items-center justify-content-between px-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-icon">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title mb-0">Secret Guardian</h1>
+                    <span class="brand-subtitle">Security Operations Center</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-4">
+                <div class="header-stat d-none d-md-flex">
+                    <span class="pulse-dot pulse-green"></span>
+                    <span class="header-stat-text">System Operational</span>
+                </div>
+                <div class="header-stat d-none d-lg-flex">
+                    <i class="bi bi-clock text-cyan"></i>
+                    <span class="header-stat-text" id="live-clock"></span>
+                </div>
+                <div class="header-stat d-none d-lg-flex">
+                    <i class="bi bi-broadcast text-cyan"></i>
+                    <span class="header-stat-text">Live Monitoring</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="dashboard-main container-fluid px-4 py-4">
+
+        <!-- ==========================================================
+             REPOSITORY INFO CARD
+             Populated from: incidents.json → repository{}
+             BACKEND: GET /api/dashboard → repository{}
+             ========================================================== -->
+        <div class="repo-info-bar mb-4" id="repo-info-bar">
+            <div class="repo-info-item">
+                <i class="bi bi-folder2-open"></i>
+                <span class="repo-info-label">Repository</span>
+                <span class="repo-info-value" id="repo-name">—</span>
+            </div>
+            <div class="repo-info-divider"></div>
+            <div class="repo-info-item">
+                <i class="bi bi-diagram-2"></i>
+                <span class="repo-info-label">Branch</span>
+                <span class="repo-info-value" id="repo-branch">—</span>
+            </div>
+            <div class="repo-info-divider"></div>
+            <div class="repo-info-item">
+                <i class="bi bi-clock-history"></i>
+                <span class="repo-info-label">Last Scan</span>
+                <span class="repo-info-value" id="repo-last-scan">—</span>
+            </div>
+            <div class="repo-info-divider"></div>
+            <div class="repo-info-item">
+                <i class="bi bi-cpu"></i>
+                <span class="repo-info-label">Scanner</span>
+                <span class="repo-info-value" id="repo-scanner-ver">—</span>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             ROW 1 — KPI METRIC CARDS
+             Values are populated from: incidents.json → metrics{}
+             BACKEND: GET /api/metrics
+             ========================================================== -->
+        <div class="row g-4 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card" style="--delay:.1s">
+                    <div class="kpi-icon-wrap kpi-icon-red">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Secrets Detected</span>
+                        <span class="kpi-value" id="metric-detected">—</span>
+                    </div>
+                    <div class="kpi-sparkline" id="spark-detected"></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card" style="--delay:.2s">
+                    <div class="kpi-icon-wrap kpi-icon-green">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Keys Rotated</span>
+                        <span class="kpi-value" id="metric-rotated">—</span>
+                    </div>
+                    <div class="kpi-sparkline" id="spark-rotated"></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card" style="--delay:.3s">
+                    <div class="kpi-icon-wrap kpi-icon-cyan">
+                        <i class="bi bi-lightning-charge-fill"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Avg Response</span>
+                        <span class="kpi-value" id="metric-response">—</span>
+                    </div>
+                    <div class="kpi-sparkline" id="spark-response"></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="kpi-card" style="--delay:.4s">
+                    <div class="kpi-icon-wrap kpi-icon-purple">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Success Rate</span>
+                        <span class="kpi-value" id="metric-success">—</span>
+                    </div>
+                    <!-- Radial SVG gauge for success rate -->
+                    <div class="radial-gauge-wrap">
+                        <svg class="radial-gauge" viewBox="0 0 36 36">
+                            <path class="radial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                            <path class="radial-fill" id="gauge-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             ROW 2 — CHARTS
+             Data derived from: incidents.json → incidents[]
+             BACKEND: GET /api/incidents (aggregated client-side)
+             ========================================================== -->
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-lg-5">
+                <div class="glass-card h-100">
+                    <div class="glass-card-header">
+                        <h5><i class="bi bi-pie-chart-fill text-cyan me-2"></i>Incident Status</h5>
+                    </div>
+                    <div class="glass-card-body chart-container">
+                        <!-- Empty state: shown when no data is available -->
+                        <div class="empty-state d-none" id="empty-status-chart">
+                            <i class="bi bi-inbox"></i>
+                            <p>No incidents recorded yet.</p>
+                        </div>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-7">
+                <div class="glass-card h-100">
+                    <div class="glass-card-header">
+                        <h5><i class="bi bi-bar-chart-line-fill text-cyan me-2"></i>Secret Types Detected</h5>
+                    </div>
+                    <div class="glass-card-body chart-container">
+                        <div class="empty-state d-none" id="empty-type-chart">
+                            <i class="bi bi-inbox"></i>
+                            <p>No secret types detected yet.</p>
+                        </div>
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             ROW 3 — TABLE + TIMELINE
+             Table data from:  incidents.json → incidents[]
+             Timeline from:    incidents.json → activities[]
+             BACKEND: GET /api/incidents , GET /api/activities
+             ========================================================== -->
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <div class="glass-card h-100">
+                    <div class="glass-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5><i class="bi bi-table text-cyan me-2"></i>Rotation Log</h5>
+                        <span class="badge-count" id="log-count">— entries</span>
+                    </div>
+                    <!-- Search + Filter toolbar -->
+                    <div class="table-toolbar">
+                        <div class="table-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="table-search" class="table-search" placeholder="Search by commit, file, type…">
+                        </div>
+                        <div class="status-filters" id="status-filters">
+                            <button class="filter-btn active" data-filter="all">All</button>
+                            <button class="filter-btn" data-filter="detected">Detected</button>
+                            <button class="filter-btn" data-filter="rotated">Rotated</button>
+                            <button class="filter-btn" data-filter="failed">Failed</button>
+                            <button class="filter-btn" data-filter="rejected">Rejected</button>
+                        </div>
+                    </div>
+                    <div class="glass-card-body p-0">
+                        <!-- Table skeleton: shown during loading -->
+                        <div id="table-skeleton" class="skeleton-rows">
+                            <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                            <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                            <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                            <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        </div>
+                        <!-- Empty state -->
+                        <div class="empty-state d-none" id="empty-table">
+                            <i class="bi bi-shield-check"></i>
+                            <p>No incidents to display. The system is clean!</p>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="soc-table" id="rotation-table">
+                                <thead>
+                                    <tr>
+                                        <th>Commit Hash</th>
+                                        <th>Secret Found</th>
+                                        <th>Detected At</th>
+                                        <th>Rotated At</th>
+                                        <th>Key ID</th>
+                                        <th>Elapsed</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incident-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-4">
+                <div class="glass-card h-100">
+                    <div class="glass-card-header">
+                        <h5><i class="bi bi-activity text-cyan me-2"></i>Live Feed</h5>
+                    </div>
+                    <div class="glass-card-body timeline-scroll">
+                        <!-- Timeline skeleton -->
+                        <div id="timeline-skeleton" class="skeleton-timeline">
+                            <div class="skeleton-tl-item"></div>
+                            <div class="skeleton-tl-item"></div>
+                            <div class="skeleton-tl-item"></div>
+                            <div class="skeleton-tl-item"></div>
+                        </div>
+                        <!-- Empty state -->
+                        <div class="empty-state d-none" id="empty-timeline">
+                            <i class="bi bi-clock-history"></i>
+                            <p>No recent activity.</p>
+                        </div>
+                        <div class="soc-timeline" id="activity-timeline"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==========================================================
+         INCIDENT DETAIL MODAL
+         Opens when a table row is clicked. Shows full incident data.
+         BACKEND: Could optionally fetch GET /api/incidents/:id
+         ========================================================== -->
+    <div class="modal fade" id="incidentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content soc-modal">
+                <div class="modal-header soc-modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-shield-exclamation me-2 text-cyan"></i>
+                        Incident <span id="modal-inc-id"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body soc-modal-body">
+                    <div class="row g-3">
+                        <!-- Left column -->
+                        <div class="col-md-6">
+                            <div class="modal-field">
+                                <span class="modal-field-label">Commit Hash</span>
+                                <span class="modal-field-value mono" id="modal-commit"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Secret Type</span>
+                                <span class="modal-field-value" id="modal-type"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Matched String</span>
+                                <span class="modal-field-value mono" id="modal-matched"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Repository</span>
+                                <span class="modal-field-value" id="modal-repo"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Branch</span>
+                                <span class="modal-field-value" id="modal-branch"></span>
+                            </div>
+                        </div>
+                        <!-- Right column -->
+                        <div class="col-md-6">
+                            <div class="modal-field">
+                                <span class="modal-field-label">File</span>
+                                <span class="modal-field-value mono" id="modal-file"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Line</span>
+                                <span class="modal-field-value" id="modal-line"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Confidence</span>
+                                <span class="modal-field-value" id="modal-confidence"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Detected At</span>
+                                <span class="modal-field-value mono" id="modal-detected"></span>
+                            </div>
+                            <div class="modal-field">
+                                <span class="modal-field-label">Rotated At</span>
+                                <span class="modal-field-value mono" id="modal-rotated"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Bottom row -->
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="modal-field">
+                                <span class="modal-field-label">Key ID</span>
+                                <span class="modal-field-value mono" id="modal-keyid"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="modal-field">
+                                <span class="modal-field-label">Time Elapsed</span>
+                                <span class="modal-field-value" id="modal-elapsed"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="modal-field">
+                                <span class="modal-field-label">Status</span>
+                                <span id="modal-status"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle (for modal) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Dashboard Logic -->
+    <script src="script.js"></script>
+</body>
+</html>
