@@ -139,7 +139,14 @@ const DataService = {
         // When Flask API is ready, this fetch call works as-is.
         // Just change DATA_URL above.
         try {
-            const response = await fetch(DATA_URL);
+            // Cache-busting: plain static-file servers (and some browsers)
+            // aggressively cache repeated GETs to the same URL, which would
+            // make polling silently return stale data. Appending a unique
+            // query param forces a fresh network request every time, and
+            // { cache: 'no-store' } tells the browser not to use its cache
+            // even if the server doesn't send proper cache-control headers.
+            const bustUrl = DATA_URL + (DATA_URL.includes('?') ? '&' : '?') + '_=' + Date.now();
+            const response = await fetch(bustUrl, { cache: 'no-store' });
             if (!response.ok) {
                 throw new Error(`Data fetch failed: ${response.status} ${response.statusText}`);
             }
