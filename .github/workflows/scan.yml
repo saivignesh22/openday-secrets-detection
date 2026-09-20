@@ -21,8 +21,11 @@ jobs:
       - name: Install dependencies
         run: pip install boto3
 
+      - name: Get diff
+        run: git diff HEAD~1 HEAD > diff.txt || echo "" > diff.txt
+
       - name: Run scanner
-        run: python scanner/scan.py > findings.json
+        run: python -m scanner.scan < diff.txt > findings.json
 
       - name: Show findings (debug)
         run: cat findings.json
