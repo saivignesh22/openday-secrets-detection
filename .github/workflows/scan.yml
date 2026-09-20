@@ -37,10 +37,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
+      - name: Sync events log to dashboard
+        run: cp data/events.jsonl dashboard/events.jsonl
+
       - name: Commit updated events log
         run: |
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
-          git add data/events.jsonl
+          git add data/events.jsonl dashboard/events.jsonl
           git commit -m "Update events log [skip ci]" || echo "No changes to commit"
           git push
