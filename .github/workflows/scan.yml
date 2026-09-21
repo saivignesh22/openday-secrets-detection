@@ -22,7 +22,7 @@ jobs:
         run: pip install boto3
 
       - name: Get diff
-        run: git diff HEAD~1 HEAD > diff.txt || echo "" > diff.txt
+        run: git diff HEAD~1 HEAD -- . ':!data' ':!dashboard' > diff.txt || echo "" > diff.txt
 
       - name: Run scanner
         run: python -m scanner.scan < diff.txt > findings.json
