@@ -378,6 +378,12 @@ function renderKPIs(metrics) {
  */
 function renderTable(incidents) {
     incidents = incidents || [];
+    // Show newest incidents first (by detected_at, falling back to array order)
+    incidents = [...incidents].sort((a, b) => {
+        const ta = a.detected_at ? new Date(a.detected_at).getTime() : 0;
+        const tb = b.detected_at ? new Date(b.detected_at).getTime() : 0;
+        return tb - ta;
+    });
     const tbody    = document.getElementById('incident-table-body');
     const skeleton = document.getElementById('table-skeleton');
     const empty    = document.getElementById('empty-table');
@@ -587,8 +593,8 @@ function renderTypeChart(typeCounts) {
                 borderWidth: 1,
                 borderRadius: 6,
                 borderSkipped: false,
-                barPercentage: 0.6,
-                categoryPercentage: 0.7
+                barPercentage: 0.35,
+                categoryPercentage: 0.5
             }]
         },
         options: {
