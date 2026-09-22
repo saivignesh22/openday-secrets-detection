@@ -158,7 +158,7 @@ const DataService = {
                 const incidents = text.trim().split('\n')
                     .filter(line => line.trim())
                     .map(line => JSON.parse(line));
-                return { incidents, metrics: null, repository: null, activities: null };
+                return { incidents, metrics: null, repository: null, activities: [] };
             }
 
             const data = await response.json();
@@ -166,7 +166,7 @@ const DataService = {
             // BACKEND SAFETY: If the API just returns a flat array of incidents,
             // gracefully wrap it into our expected payload structure.
             if (Array.isArray(data)) {
-                return { incidents: data, metrics: null, repository: null, activities: null };
+                return { incidents: data, metrics: null, repository: null, activities: [] };
             }
             return data;
         } catch (error) {
@@ -210,41 +210,6 @@ const DataService = {
             avg_response_time_sec: avgResponseSec,
             success_rate_pct: successRate
         };
-    },
-
-    /**
-     * Derive Live Feed activity entries directly from the incidents
-     * array. Used whenever the backend (events.jsonl) doesn't supply
-     * a separate activities[] list — we build one from the incidents
-     * themselves, newest first, capped to a reasonable count.
-     * @param {Incident[]} incidents
-     * @param {number} limit
-     */
-    deriveActivities(incidents, limit = 15) {
-        const sorted = [...incidents].sort((a, b) => {
-            const ta = a.detected_at ? new Date(a.detected_at).getTime() : 0;
-            const tb = b.detected_at ? new Date(b.detected_at).getTime() : 0;
-            return tb - ta;
-        });
-
-        const typeMap = {
-            rotated:  'success',
-            detected: 'warning',
-            failed:   'danger',
-            rejected: 'info'
-        };
-        const msgMap = {
-            rotated:  (i) => `${i.secret_type || 'Secret'} rotated for commit ${truncate(i.commit_hash, 10)}.`,
-            detected: (i) => `${i.secret_type || 'Secret'} detected in ${i.file || 'a file'} — awaiting rotation.`,
-            failed:   (i) => `Rotation FAILED for commit ${truncate(i.commit_hash, 10)}.`,
-            rejected: (i) => `${i.secret_type || 'Secret'} rejected — not on allowlist.`
-        };
-
-        return sorted.slice(0, limit).map(inc => ({
-            type: typeMap[inc.status] || 'info',
-            message: (msgMap[inc.status] || (() => 'Event recorded.'))(inc),
-            timestamp: inc.rotated_at || inc.detected_at
-        }));
     },
 
     /**
@@ -409,19 +374,10 @@ function renderKPIs(metrics) {
 /**
  * Build the rotation log table from the given incidents.
  * Called on initial load AND whenever search/filter changes.
- * Newest incidents are shown first (sorted by detected_at desc).
  * @param {Incident[]} incidents - filtered subset to display
  */
 function renderTable(incidents) {
     incidents = incidents || [];
-
-    // Newest first
-    incidents = [...incidents].sort((a, b) => {
-        const ta = a.detected_at ? new Date(a.detected_at).getTime() : 0;
-        const tb = b.detected_at ? new Date(b.detected_at).getTime() : 0;
-        return tb - ta;
-    });
-
     const tbody    = document.getElementById('incident-table-body');
     const skeleton = document.getElementById('table-skeleton');
     const empty    = document.getElementById('empty-table');
@@ -595,7 +551,7 @@ function renderStatusChart(statusCounts) {
 }
 
 
-/** Render the secret-types bar chart. */
+/** Render the secret-types bar chart. (UNCHANGED) */
 function renderTypeChart(typeCounts) {
     const canvas = document.getElementById('typeChart');
     const empty  = document.getElementById('empty-type-chart');
@@ -819,12 +775,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         //    (this is always the case for the raw events.jsonl feed) ──
         const metrics = data.metrics || DataService.computeMetrics(allIncidents);
 
-        // ── Fill in Live Feed activities ourselves when the backend
-        //    didn't send any (always true for events.jsonl) ──
-        const activities = (data.activities && data.activities.length)
-            ? data.activities
-            : DataService.deriveActivities(allIncidents);
-
         // ── Hide loading overlay ──
         document.getElementById('loading-overlay').classList.add('hidden');
 
@@ -832,7 +782,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderRepoInfo(data.repository);
         renderKPIs(metrics);
         renderTable(allIncidents);
-        renderTimeline(activities);
+        renderTimeline(data.activities);
         renderStatusChart(statusCounts);
         renderTypeChart(typeCounts);
 
@@ -852,13 +802,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 allIncidents = data.incidents || [];
                 const { statusCounts, typeCounts } = DataService.aggregate(allIncidents);
                 const metrics = data.metrics || DataService.computeMetrics(allIncidents);
-                const activities = (data.activities && data.activities.length)
-                    ? data.activities
-                    : DataService.deriveActivities(allIncidents);
                 renderRepoInfo(data.repository);
                 renderKPIs(metrics);
                 applyFilters();    // Re-render table respecting current filter/search
-                renderTimeline(activities);
+                renderTimeline(data.activities);
                 renderStatusChart(statusCounts);
                 renderTypeChart(typeCounts);
             } catch (err) {
