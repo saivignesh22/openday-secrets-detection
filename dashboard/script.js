@@ -791,18 +791,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         // This single fetch returns all dashboard data.
         // Replace DATA_URL with your Flask endpoint.
             // Static repo info — events.jsonl doesn't carry this, so hardcode it
-    renderRepoInfo({
-        name: 'openday-secrets-detection',
-        owner: 'saivignesh22',
-        branch: 'main',
-        last_scan: new Date().toISOString(),
-        scanner_version: '1.0.0'
-    }); 
-    
+
         const data = await DataService.fetch();
 
         // ── Store incidents globally for filter/search ──
         allIncidents = data.incidents || [];
+
+        renderRepoInfo({
+            name: 'openday-secrets-detection',
+            owner: 'saivignesh22',
+            branch: 'main',
+            last_scan: allIncidents.length
+            ? allIncidents.reduce((latest, i) =>
+            (i.detected_at && (!latest || new Date(i.detected_at) > new Date(latest))) ? i.detected_at : latest, null)
+            : new Date().toISOString(),
+        scanner_version: '1.0.0'
+    });
 
         // ── Derive chart aggregations from raw incidents ──
         const { statusCounts, typeCounts } = DataService.aggregate(allIncidents);
@@ -839,7 +843,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 allIncidents = data.incidents || [];
                 const { statusCounts, typeCounts } = DataService.aggregate(allIncidents);
                 const metrics = data.metrics || DataService.computeMetrics(allIncidents);
-                renderRepoInfo(data.repository);
+                renderRepoInfo({
+                    name: 'openday-secrets-detection',
+                    owner: 'saivignesh22',
+                    branch: 'main',
+                    last_scan: allIncidents.length
+                    ? allIncidents.reduce((latest, i) =>
+                        (i.detected_at && (!latest || new Date(i.detected_at) > new Date(latest))) ? i.detected_at : latest, null)
+                    : new Date().toISOString(),
+                scanner_version: '1.0.0'
+        });
                 renderKPIs(metrics);
                 applyFilters();    // Re-render table respecting current filter/search
                 const activities = (data.activities && data.activities.length) ? data.activities : DataService.deriveActivities(allIncidents);
