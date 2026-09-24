@@ -595,8 +595,8 @@ function renderTypeChart(typeCounts) {
                 borderWidth: 1,
                 borderRadius: 6,
                 borderSkipped: false,
-                barPercentage: 0.35,
-                categoryPercentage: 0.6
+                barPercentage: 0.2,
+                categoryPercentage: 0.4
             }]
         },
         options: {
