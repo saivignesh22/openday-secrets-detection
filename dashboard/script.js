@@ -790,6 +790,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         // BACKEND INTEGRATION POINT:
         // This single fetch returns all dashboard data.
         // Replace DATA_URL with your Flask endpoint.
+            // Static repo info — events.jsonl doesn't carry this, so hardcode it
+    renderRepoInfo({
+        name: 'openday-secrets-detection',
+        owner: 'saivignesh22',
+        branch: 'main',
+        last_scan: new Date().toISOString(),
+        scanner_version: '1.0.0'
+    }); 
+    
         const data = await DataService.fetch();
 
         // ── Store incidents globally for filter/search ──
