@@ -378,6 +378,14 @@ function renderKPIs(metrics) {
  */
 function renderTable(incidents) {
     incidents = incidents || [];
+
+    // Newest first
+    incidents = [...incidents].sort((a, b) => {
+        const ta = a.detected_at ? new Date(a.detected_at).getTime() : 0;
+        const tb = b.detected_at ? new Date(b.detected_at).getTime() : 0;
+        return tb - ta;
+    });
+
     const tbody    = document.getElementById('incident-table-body');
     const skeleton = document.getElementById('table-skeleton');
     const empty    = document.getElementById('empty-table');
