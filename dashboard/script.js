@@ -211,6 +211,25 @@ const DataService = {
             success_rate_pct: successRate
         };
     },
+        deriveActivities(incidents, limit = 15) {
+        const sorted = [...incidents].sort((a, b) => {
+            const ta = a.detected_at ? new Date(a.detected_at).getTime() : 0;
+            const tb = b.detected_at ? new Date(b.detected_at).getTime() : 0;
+            return tb - ta;
+        });
+        const typeMap = { rotated: 'success', detected: 'warning', failed: 'danger', rejected: 'info' };
+        const msgMap = {
+            rotated:  (i) => `${i.secret_type || 'Secret'} rotated for commit ${(i.commit_hash||'').slice(0,10)}.`,
+            detected: (i) => `${i.secret_type || 'Secret'} detected in ${i.file || 'a file'} — awaiting rotation.`,
+            failed:   (i) => `Rotation FAILED for commit ${(i.commit_hash||'').slice(0,10)}.`,
+            rejected: (i) => `${i.secret_type || 'Secret'} rejected — not on allowlist.`
+        };
+        return sorted.slice(0, limit).map(inc => ({
+            type: typeMap[inc.status] || 'info',
+            message: (msgMap[inc.status] || (() => 'Event recorded.'))(inc),
+            timestamp: inc.rotated_at || inc.detected_at
+        }));
+    },
 
     /**
      * Derive aggregated counts from the incidents array.
@@ -790,7 +809,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderRepoInfo(data.repository);
         renderKPIs(metrics);
         renderTable(allIncidents);
-        renderTimeline(data.activities);
+        const activities = (data.activities && data.activities.length) ? data.activities : DataService.deriveActivities(allIncidents);
+        renderTimeline(activities);
         renderStatusChart(statusCounts);
         renderTypeChart(typeCounts);
 
@@ -813,7 +833,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 renderRepoInfo(data.repository);
                 renderKPIs(metrics);
                 applyFilters();    // Re-render table respecting current filter/search
-                renderTimeline(data.activities);
+                const activities = (data.activities && data.activities.length) ? data.activities : DataService.deriveActivities(allIncidents);
+                renderTimeline(activities);
                 renderStatusChart(statusCounts);
                 renderTypeChart(typeCounts);
             } catch (err) {
