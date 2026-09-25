@@ -46,6 +46,10 @@ def main():
             try:
                 iam.delete_access_key(UserName=username, AccessKeyId=candidate_key)
                 new_key = iam.create_access_key(UserName=username)["AccessKey"]
+                os.makedirs("secrets", exist_ok=True)
+                with open(f"secrets/{username}.env", "w") as sf:
+                    sf.write(f"AWS_ACCESS_KEY_ID={new_key['AccessKeyId']}\n")
+                    sf.write(f"AWS_SECRET_ACCESS_KEY={new_key['SecretAccessKey']}\n")
                 event["key_id"] = new_key["AccessKeyId"]
                 event["status"] = "rotated"
                 event["rotated_at"] = datetime.now(timezone.utc).isoformat()
